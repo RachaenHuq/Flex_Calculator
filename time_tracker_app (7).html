@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Time Tracking App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 18px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 600px;
+            width: 100%;
+        }
+        
+        h1 {
+            color: #667eea;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 2.5em;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+            position: relative;
+        }
+        
+        .suggestion-text {
+            font-size: 0.9em;
+            color: #28a745;
+            margin-top: 5px;
+            font-weight: 600;
+            font-style: italic;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+        
+        input[type="time"],
+        input[type="number"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1.2em;
+            transition: all 0.3s;
+        }
+        
+        input[type="time"]:focus,
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        input[type="time"]:disabled,
+        input[type="number"]:disabled {
+            background-color: #f5f5f5;
+            color: #999;
+            cursor: not-allowed;
+        }
+        
+        .accumulated-inputs {
+            display: flex;
+            gap: 15px;
+        }
+        
+        .accumulated-inputs .input-group {
+            flex: 1;
+            margin-bottom: 0;
+        }
+        
+        .accumulated-inputs input {
+            text-align: center;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .clear-btn {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .clear-btn:hover {
+            background: #c82333;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(220, 53, 69, 0.3);
+        }
+        
+        .half-day-btn {
+            background: #ffc107;
+            color: #333;
+        }
+        
+        .half-day-btn:hover {
+            background: #e0a800;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 193, 7, 0.3);
+        }
+        
+        .half-day-btn.active {
+            background: #28a745;
+            color: white;
+        }
+        
+        .half-day-btn.active:hover {
+            background: #218838;
+        }
+        
+        .results {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9ff;
+            border-radius: 15px;
+            display: none;
+        }
+        
+        .results.show {
+            display: block;
+        }
+        
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .result-item:last-child {
+            border-bottom: none;
+        }
+        
+        .result-label {
+            font-weight: 600;
+            color: #555;
+            font-size: 1.1em;
+        }
+        
+        .result-value {
+            color: #667eea;
+            font-weight: bold;
+            font-size: 1.3em;
+        }
+        
+
+        
+        .warning {
+            color: #dc3545;
+            font-size: 0.9em;
+            margin-top: 5px;
+            padding: 8px;
+            background: #fff3cd;
+            border-radius: 5px;
+            display: none;
+        }
+        
+        .warning.show {
+            display: block;
+        }
+        
+        .positive {
+            color: #28a745;
+        }
+        
+        .negative {
+            color: #dc3545;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⏱️ Time Tracker</h1>
+        
+        <div class="input-group">
+            <label>Accumulated Time So Far:</label>
+            <div class="accumulated-inputs">
+                <div class="input-group">
+                    <label for="accHours">Hours</label>
+                    <input type="number" id="accHours" value="0" min="-7" max="7" step="1">
+                </div>
+                <div class="input-group">
+                    <label for="accMinutes">Minutes</label>
+                    <input type="number" id="accMinutes" value="0" min="0" max="59" step="1">
+                </div>
+            </div>
+            <div id="minuteWarning" class="warning">⚠️ Minutes must be between 0 and 59</div>
+        </div>
+        
+        <div class="button-group">
+            <button class="clear-btn" onclick="clearData()">🗑️ Clear Data</button>
+            <button class="half-day-btn" id="halfDayBtn" onclick="toggleHalfDay()">📅 Half Day</button>
+        </div>
+        
+        <div class="input-group">
+            <label for="in1">In-Time 1 (Morning):</label>
+            <input type="time" id="in1" min="06:00">
+        </div>
+        
+        <div class="input-group">
+            <label for="out1">Out-Time 1 (Lunch):</label>
+            <input type="time" id="out1" disabled>
+            <div id="in2Suggestion" class="suggestion-text" style="display: none;"></div>
+        </div>
+        
+        <div class="input-group">
+            <label for="in2">In-Time 2 (After Lunch):</label>
+            <input type="time" id="in2" disabled>
+        </div>
+        
+        <div class="input-group">
+            <label for="out2">Out-Time 2 (End of Day):</label>
+            <input type="time" id="out2" max="18:00" disabled>
+        </div>
+        
+        <div class="results" id="results">
+            <div class="result-item">
+                <span class="result-label">Pre-Lunch Duration:</span>
+                <span class="result-value" id="preLunch">-</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">Lunch Duration:</span>
+                <span class="result-value" id="lunchDuration">-</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">Post-Lunch Duration:</span>
+                <span class="result-value" id="postLunch">-</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">Total Worked Today:</span>
+                <span class="result-value" id="totalWorked">-</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">Extra Beyond 7.5hrs:</span>
+                <span class="result-value" id="extraWorked">-</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">New Accumulated:</span>
+                <span class="result-value" id="newAccumulated">-</span>
+            </div>
+        </div>
+
+    </div>
+    
+    <script>
+        const inputs = {
+            accHours: document.getElementById('accHours'),
+            accMinutes: document.getElementById('accMinutes'),
+            in1: document.getElementById('in1'),
+            out1: document.getElementById('out1'),
+            in2: document.getElementById('in2'),
+            out2: document.getElementById('out2')
+        };
+        
+        const results = document.getElementById('results');
+        let halfDayMode = false;
+        
+        // Load saved data on page load
+        function loadData() {
+            try {
+                const saved = localStorage.getItem('timeTrackerData');
+                if (saved) {
+                    const data = JSON.parse(saved);
+                    inputs.accHours.value = data.accHours || '0';
+                    inputs.accMinutes.value = data.accMinutes || '0';
+                    inputs.in1.value = data.in1 || '';
+                    inputs.out1.value = data.out1 || '';
+                    inputs.in2.value = data.in2 || '';
+                    inputs.out2.value = data.out2 || '';
+                    halfDayMode = data.halfDayMode || false;
+                    
+                    if (halfDayMode) {
+                        const btn = document.getElementById('halfDayBtn');
+                        btn.classList.add('active');
+                        btn.textContent = '✓ Half Day Active';
+                    }
+                    
+                    calculate();
+                }
+            } catch (e) {
+                console.error('Error loading data:', e);
+            }
+        }
+        
+        // Save data to localStorage
+        function saveData() {
+            try {
+                const data = {
+                    accHours: inputs.accHours.value,
+                    accMinutes: inputs.accMinutes.value,
+                    in1: inputs.in1.value,
+                    out1: inputs.out1.value,
+                    in2: inputs.in2.value,
+                    out2: inputs.out2.value,
+                    halfDayMode: halfDayMode
+                };
+                localStorage.setItem('timeTrackerData', JSON.stringify(data));
+            } catch (e) {
+                console.error('Error saving data:', e);
+            }
+        }
+        
+        function timeToMinutes(timeStr) {
+            if (!timeStr) return null;
+            const [hours, minutes] = timeStr.split(':').map(Number);
+            return hours * 60 + minutes;
+        }
+        
+        function minutesToHours(minutes) {
+            return (minutes / 60).toFixed(2);
+        }
+        
+        function minutesToTime(minutes) {
+            const h = Math.floor(minutes / 60);
+            const m = minutes % 60;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        }
+        
+        function minutesToTime12Hour(minutes) {
+            let h = Math.floor(minutes / 60);
+            const m = minutes % 60;
+            const period = h >= 12 ? 'PM' : 'AM';
+            h = h % 12 || 12; // Convert 0 to 12 for midnight, and 13-23 to 1-11
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} ${period}`;
+        }
+        
+        function formatDuration(hours) {
+            const negative = hours < 0;
+            hours = Math.abs(hours);
+            const h = Math.floor(hours);
+            const m = Math.round((hours - h) * 60);
+            
+            // Handle edge case where rounding gives 60 minutes
+            if (m === 60) {
+                return (negative ? '-' : '') + `${String(h + 1).padStart(2, '0')}:00`;
+            }
+            
+            return (negative ? '-' : '') + `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        }
+        
+        function parseAccumulatedTime() {
+            const hours = parseInt(inputs.accHours.value) || 0;
+            const minutes = parseInt(inputs.accMinutes.value) || 0;
+            
+            // Validate minutes
+            const minuteWarning = document.getElementById('minuteWarning');
+            if (minutes < 0 || minutes > 59) {
+                minuteWarning.classList.add('show');
+                // Clamp the value
+                inputs.accMinutes.value = Math.max(0, Math.min(59, minutes));
+                return hours + Math.max(0, Math.min(59, minutes)) / 60;
+            } else {
+                minuteWarning.classList.remove('show');
+            }
+            
+            return hours + minutes / 60;
+        }
+        
+        function clearData() {
+            inputs.accHours.value = '0';
+            inputs.accMinutes.value = '0';
+            inputs.in1.value = '';
+            inputs.out1.value = '';
+            inputs.in2.value = '';
+            inputs.out2.value = '';
+            inputs.out1.disabled = true;
+            inputs.in2.disabled = true;
+            inputs.out2.disabled = true;
+            results.classList.remove('show');
+            if (halfDayMode) {
+                toggleHalfDay();
+            }
+            
+            // Clear localStorage
+            try {
+                localStorage.removeItem('timeTrackerData');
+            } catch (e) {
+                console.error('Error clearing data:', e);
+            }
+        }
+        
+        function updateFieldAvailability() {
+            const in1 = inputs.in1.value;
+            const out1 = inputs.out1.value;
+            const in2Suggestion = document.getElementById('in2Suggestion');
+            
+            // Enable out1 if in1 is set
+            if (in1) {
+                inputs.out1.disabled = false;
+                inputs.out1.min = in1;
+            } else {
+                inputs.out1.disabled = true;
+                inputs.out1.value = '';
+            }
+            
+            // Show In2 suggestion if out1 is set
+            if (out1) {
+                const out1Minutes = timeToMinutes(out1);
+                const suggestedIn2Minutes = out1Minutes + 30;
+                const suggestedIn2 = minutesToTime12Hour(suggestedIn2Minutes);
+                in2Suggestion.textContent = `💡 Suggested In-Time 2: ${suggestedIn2}`;
+                in2Suggestion.style.display = 'block';
+            } else {
+                in2Suggestion.style.display = 'none';
+            }
+            
+            // Enable in2 if out1 is set (and not in half day mode)
+            if (out1 && !halfDayMode) {
+                inputs.in2.disabled = false;
+                inputs.in2.min = out1;
+            } else {
+                inputs.in2.disabled = true;
+                inputs.in2.value = '';
+            }
+            
+            // Enable out2 if in2 is set
+            if (inputs.in2.value && !halfDayMode) {
+                inputs.out2.disabled = false;
+                inputs.out2.min = inputs.in2.value;
+            } else {
+                inputs.out2.disabled = true;
+                inputs.out2.value = '';
+            }
+        }
+        
+        function toggleHalfDay() {
+            halfDayMode = !halfDayMode;
+            const btn = document.getElementById('halfDayBtn');
+            
+            if (halfDayMode) {
+                btn.classList.add('active');
+                btn.textContent = '✓ Half Day Active';
+                inputs.in2.disabled = true;
+                inputs.out2.disabled = true;
+                inputs.in2.value = '';
+                inputs.out2.value = '';
+            } else {
+                btn.classList.remove('active');
+                btn.textContent = '📅 Half Day';
+                updateFieldAvailability();
+            }
+            calculate();
+        }
+        
+        function calculate() {
+            updateFieldAvailability();
+            
+            const in1 = timeToMinutes(inputs.in1.value);
+            const out1 = timeToMinutes(inputs.out1.value);
+            const in2 = halfDayMode ? null : timeToMinutes(inputs.in2.value);
+            const out2 = halfDayMode ? null : timeToMinutes(inputs.out2.value);
+            const accumulated = parseAccumulatedTime();
+            
+            // Save data whenever calculate is called
+            saveData();
+            
+            // Show pre-lunch if in1 and out1 are entered
+            if (in1 !== null && out1 !== null) {
+                const preLunch = out1 - in1;
+                document.getElementById('preLunch').textContent = formatDuration(preLunch / 60);
+                results.classList.add('show');
+                
+                // Show lunch duration if in2 is also entered
+                if (in2 !== null) {
+                    const lunchDuration = in2 - out1;
+                    document.getElementById('lunchDuration').textContent = formatDuration(lunchDuration / 60);
+                } else {
+                    document.getElementById('lunchDuration').textContent = '-';
+                }
+            } else {
+                results.classList.remove('show');
+                return;
+            }
+            
+            // Calculate total worked
+            if (halfDayMode) {
+                // Half day mode - only use in1 and out1
+                if (in1 !== null && out1 !== null) {
+                    const totalMinutes = out1 - in1;
+                    const totalHours = totalMinutes / 60;
+                    
+                    document.getElementById('postLunch').textContent = '-';
+                    document.getElementById('totalWorked').textContent = formatDuration(totalHours);
+                    
+                    // Calculate difference from 7.5 hours (can be negative)
+                    const diff = totalHours - 7.5;
+                    
+                    document.getElementById('extraWorked').textContent = formatDuration(diff);
+                    
+                    // Calculate new accumulated (capped between -7.5 and 7.5)
+                    const newAccumulated = Math.max(-7.5, Math.min(7.5, accumulated + diff));
+                    const accElem = document.getElementById('newAccumulated');
+                    accElem.textContent = formatDuration(newAccumulated);
+                    accElem.className = 'result-value ' + (newAccumulated >= 0 ? 'positive' : 'negative');
+                }
+            } else {
+                // Full day mode
+                if (in1 !== null && out1 !== null && in2 !== null && out2 !== null) {
+                    const preLunch = out1 - in1;
+                    const postLunch = out2 - in2;
+                    const totalMinutes = preLunch + postLunch;
+                    const totalHours = totalMinutes / 60;
+                    
+                    document.getElementById('postLunch').textContent = formatDuration(postLunch / 60);
+                    document.getElementById('totalWorked').textContent = formatDuration(totalHours);
+                    
+                    // Calculate difference from 7.5 hours (can be negative)
+                    const diff = totalHours - 7.5;
+                    
+                    document.getElementById('extraWorked').textContent = formatDuration(diff);
+                    
+                    // Calculate new accumulated (capped between -7.5 and 7.5)
+                    const newAccumulated = Math.max(-7.5, Math.min(7.5, accumulated + diff));
+                    const accElem = document.getElementById('newAccumulated');
+                    accElem.textContent = formatDuration(newAccumulated);
+                    accElem.className = 'result-value ' + (newAccumulated >= 0 ? 'positive' : 'negative');
+                    
+                    results.classList.add('show');
+                } else if (in1 !== null && out1 !== null && in2 !== null) {
+                    // Show post-lunch as 0 if in2 is set but out2 is not
+                    document.getElementById('postLunch').textContent = '-';
+                }
+            }
+        }
+        
+        // Add event listeners to all inputs
+        Object.values(inputs).forEach(input => {
+            input.addEventListener('change', calculate);
+            input.addEventListener('input', calculate);
+        });
+        
+        // Load saved data on page load
+        loadData();
+        
+        // Initial calculation
+        calculate();
+    </script>
+</body>
+</html>
